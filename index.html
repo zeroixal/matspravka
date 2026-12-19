@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Школьный справочник — все предметы</title>
+<style>
+  :root {
+    --bg: #f6f8fc; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+    --accent: #4f46e5; --accent-soft: #eef2ff; --border: #e2e8f0;
+    --shadow: 0 4px 20px rgba(15, 23, 42, 0.07);
+    --ok: #16a34a; --ok-bg: #dcfce7; --err: #dc2626; --err-bg: #fee2e2;
+  }
+  body.dark {
+    --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --muted: #94a3b8;
+    --accent: #818cf8; --accent-soft: #312e81; --border: #334155;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    --ok: #4ade80; --ok-bg: #14532d; --err: #f87171; --err-bg: #7f1d1d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    transition: background .3s, color .3s; line-height: 1.6;
+    overflow-x: hidden;
+  }
+  header {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff;
+    padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 14px rgba(79, 70, 229, .35);
+    gap: 10px;
+  }
+  .logo { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .logo span { font-size: 24px; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  #search {
+    padding: 9px 16px; border-radius: 999px; border: none; outline: none;
+    width: 220px; font-size: 14px; background: rgba(255,255,255,.92); color: #1e293b;
+    transition: width .3s;
+  }
+  #search:focus { width: 280px; }
+  .icon-btn {
+    background: rgba(255,255,255,.18); border: none; color: #fff; font-size: 18px;
+    padding: 8px 11px; border-radius: 10px; cursor: pointer; transition: background .2s;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,.32); }
+  .burger { display: none; }
+
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; gap: 24px; padding: 24px; }
+  aside {
+    width: 260px; flex-shrink: 0; background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px; height: fit-content; position: sticky; top: 86px;
+    box-shadow: var(--shadow); max-height: calc(100vh - 110px); overflow-y: auto;
+  }
+  aside h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 12px; }
+  .toc-item {
+    display: block; padding: 9px 10px; border-radius: 9px; color: var(--text);
+    text-decoration: none; font-size: 14.5px; cursor: pointer;
+    transition: background .15s, color .15s; border: none; background: none;
+    width: 100%; text-align: left;
+  }
+  .toc-item:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-item.active { background: var(--accent); color: #fff; font-weight: 600; }
+  .toc-sep { border-top: 1px solid var(--border); margin: 10px 0; }
+  main { flex: 1; min-width: 0; }
+  .hero {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff;
+    padding: 36px 32px; border-radius: 20px; margin-bottom: 24px; box-shadow: var(--shadow);
+  }
+  .hero h1 { font-size: 28px; margin-bottom: 10px; }
+  .hero p { opacity: .92; max-width: 620px; }
+  .stats { display: flex; gap: 24px; margin-top: 20px; flex-wrap: wrap; }
+  .stat b { font-size: 24px; display: block; }
+  .stat span { font-size: 13px; opacity: .85; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px; cursor: pointer; transition: transform .18s, box-shadow .18s, border-color .18s;
+    box-shadow: var(--shadow);
+  }
+  .card:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .card .emoji { font-size: 32px; display: block; margin-bottom: 8px; }
+  .card h4 { font-size: 17px; margin-bottom: 4px; }
+  .card p { font-size: 13.5px; color: var(--muted); }
+  .back-btn {
+    background: var(--accent-soft); color: var(--accent); border: none; padding: 10px 18px;
+    border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600;
+    margin-bottom: 18px; transition: opacity .2s;
+  }
+  .back-btn:hover { opacity: .8; }
+  .subject-header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .subject-header .emoji { font-size: 42px; }
+  .subject-header h2 { font-size: 26px; }
+  .topic {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px 24px; margin-bottom: 18px; box-shadow: var(--shadow);
+  }
+  .topic h3 {
+    color: var(--accent); font-size: 18px; margin-bottom: 12px;
+    padding-bottom: 8px; border-bottom: 2px solid var(--accent-soft);
+  }
+  .topic h4 { font-size: 15.5px; margin: 12px 0 6px; }
+  .topic p { margin-bottom: 8px; }
+  .topic ul, .topic ol { padding-left: 22px; margin-bottom: 10px; }
+  .topic li { margin-bottom: 5px; }
+  .formula {
+    background: var(--accent-soft); color: var(--accent); padding: 10px 16px;
+    border-radius: 10px; font-family: 'Courier New', monospace; font-size: 15px;
+    font-weight: 600; display: inline-block; margin: 8px 0;
+    word-break: break-word; max-width: 100%;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--accent-soft); color: var(--accent); }
+  .tip {
+    background: #fef9c3; color: #854d0e; padding: 10px 16px; border-radius: 10px;
+    font-size: 14px; margin: 10px 0; border-left: 4px solid #eab308;
+  }
+  body.dark .tip { background: #422006; color: #fde68a; }
+  .exception {
+    background: #fce7f3; color: #9d174d; padding: 10px 16px; border-radius: 10px;
+    font-size: 14px; margin: 10px 0; border-left: 4px solid #ec4899;
+  }
+  body.dark .exception { background: #4a044e; color: #f9a8d4; }
+  footer { text-align: center; padding: 26px; color: var(--muted); font-size: 13.5px; }
+
+  /* ===== ТРЕНАЖЁР ===== */
+  .trainer-wrap { margin-top: 8px; }
+  .trainer-intro {
+    background: var(--accent-soft); color: var(--accent); padding: 12px 18px;
+    border-radius: 12px; margin-bottom: 16px; font-size: 14.5px;
+  }
+  .trainer-controls {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .q-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 14px; box-shadow: var(--shadow);
+  }
+  .q-num { font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .q-text { font-size: 15.5px; margin-bottom: 12px; }
+  .q-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .q-input {
+    padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 16px; outline: none;
+    flex: 1 1 160px; min-width: 0; transition: border-color .2s;
+  }
+  .q-input:focus { border-color: var(--accent); }
+  .q-input.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .q-input.err { border-color: var(--err); background: var(--err-bg); }
+  .q-btn {
+    padding: 11px 18px; border-radius: 10px; border: none; cursor: pointer;
+    background: var(--accent); color: #fff; font-size: 14px; font-weight: 600;
+    transition: opacity .2s; white-space: nowrap;
+  }
+  .q-btn:hover { opacity: .85; }
+  .q-btn.secondary { background: var(--accent-soft); color: var(--accent); }
+  .q-feedback { margin-top: 10px; font-size: 14px; font-weight: 600; display: none; }
+  .q-feedback.show { display: block; }
+  .q-feedback.ok { color: var(--ok); }
+  .q-feedback.err { color: var(--err); }
+  .q-hint { margin-top: 6px; font-size: 13.5px; color: var(--muted); display: none; }
+  .q-hint.show { display: block; }
+  .trainer-summary {
+    background: var(--card); border: 1px solid var(--accent); border-radius: 14px;
+    padding: 16px 20px; margin-top: 8px; font-size: 15px; font-weight: 600;
+    color: var(--accent); display: none;
+  }
+  .trainer-summary.show { display: block; }
+
+  /* ===== МОБИЛЬНАЯ ВЕРСИЯ ===== */
+  @media (max-width: 900px) {
+    header { padding: 12px 14px; }
+    .logo { font-size: 16px; }
+    .logo span { font-size: 20px; }
+    #search { width: 140px; font-size: 13px; padding: 8px 12px; }
+    #search:focus { width: 160px; }
+    .burger { display: inline-flex; align-items: center; justify-content: center; }
+    .layout { flex-direction: column; padding: 14px; gap: 14px; }
+    aside {
+      width: 100%; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 200; border-radius: 0; max-height: 100vh; height: 100vh;
+      transform: translateX(-100%); transition: transform .3s ease;
+      box-shadow: 0 0 40px rgba(0,0,0,.4); padding: 70px 20px 20px;
+    }
+    aside.open { transform: translateX(0); }
+    aside h3 { font-size: 13px; }
+    .toc-item { font-size: 16px; padding: 12px 14px; }
+    .hero { padding: 26px 20px; border-radius: 16px; }
+    .hero h1 { font-size: 22px; }
+    .hero p { font-size: 14.5px; }
+    .stats { gap: 18px; }
+    .stat b { font-size: 20px; }
+    .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .card { padding: 16px; }
+    .card .emoji { font-size: 28px; }
+    .card h4 { font-size: 15px; }
+    .card p { font-size: 12.5px; }
+    .subject-header .emoji { font-size: 34px; }
+    .subject-header h2 { font-size: 21px; }
+    .topic { padding: 16px 16px; border-radius: 14px; }
+    .topic h3 { font-size: 16px; }
+    .formula { font-size: 13.5px; padding: 9px 12px; }
+    table { font-size: 12.5px; }
+    th, td { padding: 6px 8px; }
+    .q-card { padding: 14px 14px; }
+    .q-text { font-size: 15px; }
+    .q-row { flex-direction: column; align-items: stretch; }
+    .q-input { flex: 1 1 auto; width: 100%; }
+    .q-btn { width: 100%; padding: 13px; font-size: 15px; }
+    .trainer-controls .q-btn { width: auto; flex: 1 1 auto; }
+  }
+  @media (max-width: 480px) {
+    .logo { font-size: 14px; }
+    .logo span { font-size: 18px; }
+    #search { width: 110px; }
+    #search:focus { width: 130px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    .stats { flex-direction: column; gap: 12px; }
+  }
+  /* Оверлей для мобильного меню */
+  .overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    z-index: 150; opacity: 0; transition: opacity .3s;
+  }
+  .overlay.show { display: block; opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span>📚</span> Справочник</div>
+  <div class="header-actions">
+    <input id="search" type="text" placeholder="Поиск...">
+    <button class="icon-btn burger" onclick="toggleMenu()" title="Меню">☰</button>
+    <button class="icon-btn" onclick="toggleTheme()" title="Сменить тему">🌙</button>
+  </div>
+</header>
+
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+
+<div class="layout">
+  <aside id="sidebar">
+    <h3>Содержание</h3>
+    <div id="toc"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<footer>© Школьный справочник — удобное повторение материала по всем предметам</footer>
+
+<script>
+/* ============================================================
+   БАЗА ДАННЫХ СПРАВОЧНИКА
+   ============================================================ */
+const DATA = {
+  mathematics: {
+    name: "Математика", emoji: "🔢", desc: "Алгебра, геометрия и начала анализа",
+    topics: [
+      {
+        title: "Числа и действия",
+        content: `
+          <p>Основные множества чисел:</p>
+          <ul>
+            <li><b>Натуральные (ℕ)</b> — 1, 2, 3… (счётные)</li>
+            <li><b>Целые (ℤ)</b> — …−2, −1, 0, 1, 2…</li>
+            <li><b>Рациональные (ℚ)</b> — дробные, представимые как m/n</li>
+            <li><b>Иррациональные</b> — √2, π, e (не представимы дробью)</li>
+            <li><b>Действительные (ℝ)</b> — все числа на числовой прямой</li>
+          </ul>
+          <p>Свойства действий: переместительное, сочетательное, распределительное.</p>
+          <div class="formula">a(b + c) = ab + ac</div>
+          <p>Порядок действий: скобки → степени → умножение/деление → сложение/вычитание.</p>
+          <p>Признаки делимости: на 2 — чётное; на 3 — сумма цифр делится на 3; на 5 — оканчивается на 0 или 5; на 9 — сумма цифр делится на 9; на 10 — оканчивается на 0.</p>
+          <p>Простые и составные числа. Разложение на простые множители: 60 = 2²·3·5.</p>
+          <p>НОД и НОК: НОД(12, 18) = 6, НОК(12, 18) = 36.</p>`
+      },
+      {
+        title: "Дроби и проценты",
+        content: `
+          <p><b>Обыкновенные дроби:</b> a/b, где a — числитель, b — знаменатель.</p>
+          <div class="formula">a/b + c/d = (ad + bc) / bd</div><br>
+          <div class="formula">a/b · c/d = ac / bd</div><br>
+          <div class="formula">a/b : c/d = a/b · d/c</div>
+          <p><b>Проценты:</b> 1% = 1/100 = 0,01.</p>
+          <div class="formula">p% от числа x = x · p / 100</div><br>
+          <div class="formula">Число по его p%: x = (значение) · 100 / p</div>
+          <div class="tip">💡 Чтобы перевести дробь в проценты, умножь её на 100%: 0,25 = 25%.</div>`
+      },
+      {
+        title: "Формулы сокращённого умножения",
+        content: `
+          <div class="formula">(a + b)² = a² + 2ab + b²</div><br>
+          <div class="formula">(a − b)² = a² − 2ab + b²</div><br>
+          <div class="formula">a² − b² = (a − b)(a + b)</div><br>
+          <div class="formula">(a + b)³ = a³ + 3a²b + 3ab² + b³</div><br>
+          <div class="formula">(a − b)³ = a³ − 3a²b + 3ab² − b³</div><br>
+          <div class="formula">a³ + b³ = (a + b)(a² − ab + b²)</div><br>
+          <div class="formula">a³ − b³ = (a − b)(a² + ab + b²)</div>`
+      },
+      {
+        title: "Линейные и квадратные уравнения",
+        content: `
+          <p><b>Линейное:</b> ax + b = 0 → x = −b/a (a ≠ 0).</p>
+          <p><b>Квадратное:</b> ax² + bx + c = 0 (a ≠ 0).</p>
+          <div class="formula">D = b² − 4ac</div>
+          <div class="formula">x = (−b ± √D) / 2a</div>
+          <ul>
+            <li>D &gt; 0 — два различных корня</li>
+            <li>D = 0 — один корень (двойной)</li>
+            <li>D &lt; 0 — действительных корней нет</li>
+          </ul>
+          <div class="tip">💡 Теорема Виета: x₁ + x₂ = −b/a, x₁·x₂ = c/a</div>
+          <p>Неполные квадратные уравнения: ax² + bx = 0 → x(ax + b) = 0; ax² + c = 0 → x² = −c/a.</p>`
+      },
+      {
+        title: "Неравенства и системы",
+        content: `
+          <p>При умножении/делении неравенства на отрицательное число знак меняется на противоположный.</p>
+          <p><b>Квадратное неравенство</b> ax² + bx + c &gt; 0 решается методом интервалов: найти корни, отметить на оси, определить знаки на промежутках.</p>
+          <p><b>Система уравнений:</b> способы подстановки и сложения.</p>
+          <div class="tip">💡 Решение системы — пара чисел (x; y), удовлетворяющая обоим уравнениям.</div>`
+      },
+      {
+        title: "Функции",
+        content: `
+          <p><b>Функция</b> — зависимость, при которой каждому значению x соответствует ровно одно значение y. Обозначение: y = f(x).</p>
+          <p><b>Область определения</b> D(f) — все допустимые x. <b>Область значений</b> E(f) — все получаемые y.</p>
+          <h4>Основные виды функций</h4>
+          <table>
+            <tr><th>Функция</th><th>Формула</th><th>График</th></tr>
+            <tr><td>Линейная</td><td>y = kx + b</td><td>прямая</td></tr>
+            <tr><td>Квадратичная</td><td>y = ax² + bx + c</td><td>парабола</td></tr>
+            <tr><td>Степенная</td><td>y = xⁿ</td><td>зависит от n</td></tr>
+            <tr><td>Обратная пропорциональность</td><td>y = k/x</td><td>гипербола</td></tr>
+            <tr><td>Показательная</td><td>y = aˣ</td><td>экспонента</td></tr>
+            <tr><td>Логарифмическая</td><td>y = logₐ x</td><td>логарифмическая кривая</td></tr>
+          </table>
+          <h4>Квадратичная функция y = ax² + bx + c</h4>
+          <ul>
+            <li>Ветви параболы: вверх при a &gt; 0, вниз при a &lt; 0</li>
+            <li>Вершина: x₀ = −b/(2a), y₀ = f(x₀)</li>
+            <li>Ось симметрии: x = −b/(2a)</li>
+            <li>Корни (нули функции) — точки пересечения с осью Ox</li>
+          </ul>
+          <h4>Свойства функций</h4>
+          <ul>
+            <li><b>Чётная:</b> f(−x) = f(x), график симметричен оси Oy (например, y = x²)</li>
+            <li><b>Нечётная:</b> f(−x) = −f(x), график симметричен началу координат (например, y = x³)</li>
+            <li><b>Возрастающая:</b> большему x — больший y</li>
+            <li><b>Убывающая:</b> большему x — меньший y</li>
+          </ul>
+          <div class="tip">💡 Нули функции — это значения x, при которых y = 0 (точки пересечения с осью Ox).</div>`
+      },
+      {
+        title: "Геометрия: планиметрия",
+        content: `
+          <table>
+            <tr><th>Фигура</th><th>Площадь</th><th>Периметр</th></tr>
+            <tr><td>Треугольник</td><td>S = ½·a·h</td><td>P = a+b+c</td></tr>
+            <tr><td>Прямоугольник</td><td>S = a·b</td><td>P = 2(a+b)</td></tr>
+            <tr><td>Квадрат</td><td>S = a²</td><td>P = 4a</td></tr>
+            <tr><td>Параллелограмм</td><td>S = a·h</td><td>P = 2(a+b)</td></tr>
+            <tr><td>Ромб</td><td>S = ½·d₁·d₂</td><td>P = 4a</td></tr>
+            <tr><td>Трапеция</td><td>S = ½(a+b)·h</td><td>—</td></tr>
+            <tr><td>Круг</td><td>S = πr²</td><td>C = 2πr</td></tr>
+            <tr><td>Сектор</td><td>S = πr²·α/360</td><td>—</td></tr>
+          </table>
+          <div class="tip">💡 Теорема Пифагора: c² = a² + b² (в прямоугольном треугольнике)</div>
+          <p>Сумма углов треугольника = 180°, сумма углов n-угольника = 180°·(n−2).</p>
+          <p>Теорема косинусов: c² = a² + b² − 2ab·cos C. Теорема синусов: a/sin A = b/sin B = 2R.</p>
+          <p>Вписанный угол равен половине центрального, опирающегося на ту же дугу.</p>`
+      },
+      {
+        title: "Стереометрия",
+        content: `
+          <table>
+            <tr><th>Тело</th><th>Объём</th><th>Площадь поверхности</th></tr>
+            <tr><td>Куб</td><td>V = a³</td><td>S = 6a²</td></tr>
+            <tr><td>Параллелепипед</td><td>V = abc</td><td>S = 2(ab+bc+ac)</td></tr>
+            <tr><td>Призма</td><td>V = Sосн·h</td><td>Sбок = Pосн·h</td></tr>
+            <tr><td>Пирамида</td><td>V = ⅓·Sосн·h</td><td>—</td></tr>
+            <tr><td>Цилиндр</td><td>V = πr²h</td><td>Sбок = 2πrh</td></tr>
+            <tr><td>Конус</td><td>V = ⅓πr²h</td><td>Sбок = πrl</td></tr>
+            <tr><td>Шар</td><td>V = 4/3·πr³</td><td>S = 4πr²</td></tr>
+          </table>`
+      },
+      {
+        title: "Степени и корни",
+        content: `
+          <div class="formula">aᵐ · aⁿ = aᵐ⁺ⁿ</div><br>
+          <div class="formula">aᵐ : aⁿ = aᵐ⁻ⁿ</div><br>
+          <div class="formula">(aᵐ)ⁿ = aᵐⁿ</div><br>
+          <div class="formula">(ab)ⁿ = aⁿ·bⁿ</div><br>
+          <div class="formula">a⁰ = 1 (a ≠ 0)</div><br>
+          <div class="formula">√(ab) = √a · √b</div><br>
+          <div class="formula">a^(−n) = 1 / aⁿ</div><br>
+          <div class="formula">a^(m/n) = ⁿ√(aᵐ)</div>`
+      },
+      {
+        title: "Логарифмы",
+        content: `
+          <p>Логарифм числа b по основанию a — показатель степени, в которую нужно возвести a, чтобы получить b.</p>
+          <div class="formula">logₐ b = c ⇔ aᶜ = b</div><br>
+          <div class="formula">logₐ(xy) = logₐ x + logₐ y</div><br>
+          <div class="formula">logₐ(x/y) = logₐ x − logₐ y</div><br>
+          <div class="formula">logₐ xⁿ = n·logₐ x</div><br>
+          <div class="formula">logₐ b = log_c b / log_c a</div>
+          <div class="tip">💡 logₐ 1 = 0, logₐ a = 1. Десятичный логарифм — lg (основание 10), натуральный — ln (основание e ≈ 2,718).</div>`
+      },
+      {
+        title: "Тригонометрия",
+        content: `
+          <p>В прямоугольном треугольнике: sin α = противолежащий/гипотенуза, cos α = прилежащий/гипотенуза, tg α = sin α/cos α.</p>
+          <div class="formula">sin²α + cos²α = 1</div><br>
+          <div class="formula">tg α = sin α / cos α</div><br>
+          <div class="formula">sin(α ± β) = sin α cos β ± cos α sin β</div><br>
+          <div class="formula">cos(α ± β) = cos α cos β ∓ sin α sin β</div><br>
+          <div class="formula">sin 2α = 2 sin α cos α</div><br>
+          <div class="formula">cos 2α = cos²α − sin²α</div>
+          <table>
+            <tr><th>Угол</th><th>0°</th><th>30°</th><th>45°</th><th>60°</th><th>90°</th></tr>
+            <tr><td>sin</td><td>0</td><td>½</td><td>√2/2</td><td>√3/2</td><td>1</td></tr>
+            <tr><td>cos</td><td>1</td><td>√3/2</td><td>√2/2</td><td>½</td><td>0</td></tr>
+          </table>`
+      },
+      {
+        title: "Прогрессии",
+        content: `
+          <h4>Арифметическая прогрессия</h4>
+          <div class="formula">aₙ = a₁ + (n−1)d</div><br>
+          <div class="formula">Sₙ = (a₁ + aₙ)·n / 2</div>
+          <h4>Геометрическая прогрессия</h4>
+          <div class="formula">bₙ = b₁·qⁿ⁻¹</div><br>
+          <div class="formula">Sₙ = b₁(qⁿ − 1)/(q − 1)</div>
+          <div class="tip">💡 Сумма бесконечной убывающей геометрической прогрессии: S = b₁/(1 − q), |q| &lt; 1.</div>`
+      },
+      {
+        title: "Производная и интеграл",
+        content: `
+          <p><b>Производная</b> — скорость изменения функции. Геометрический смысл: угловой коэффициент касательной.</p>
+          <div class="formula">(xⁿ)' = n·xⁿ⁻¹</div><br>
+          <div class="formula">(sin x)' = cos x</div><br>
+          <div class="formula">(cos x)' = −sin x</div><br>
+          <div class="formula">(eˣ)' = eˣ</div><br>
+          <div class="formula">(ln x)' = 1/x</div><br>
+          <div class="formula">(uv)' = u'v + uv'</div><br>
+          <div class="formula">(u/v)' = (u'v − uv') / v²</div>
+          <p><b>Первообразная:</b> ∫xⁿ dx = xⁿ⁺¹/(n+1) + C.</p>
+          <div class="tip">💡 Точка экстремума: производная меняет знак. Максимум: + → −, минимум: − → +.</div>`
+      }
+    ]
+  },
+
+  russian: {
+    name: "Русский язык", emoji: "✍️", desc: "Орфография, пунктуация, грамматика",
+    topics: [
+      {
+        title: "Части речи",
+        content: `
+          <table>
+            <tr><th>Часть речи</th><th>Вопрос</th><th>Пример</th></tr>
+            <tr><td>Существительное</td><td>кто? что?</td><td>дом, радость</td></tr>
+            <tr><td>Прилагательное</td><td>какой?</td><td>красный, умный</td></tr>
+            <tr><td>Глагол</td><td>что делать?</td><td>бежать, читать</td></tr>
+            <tr><td>Причастие</td><td>какой? (действие)</td><td>читающий, прочитанный</td></tr>
+            <tr><td>Деепричастие</td><td>что делая?</td><td>читая, прочитав</td></tr>
+            <tr><td>Числительное</td><td>сколько? который?</td><td>пять, второй</td></tr>
+            <tr><td>Местоимение</td><td>кто? чей?</td><td>он, мой, этот</td></tr>
+            <tr><td>Наречие</td><td>как? где? когда?</td><td>быстро, вчера</td></tr>
+            <tr><td>Предлог</td><td>—</td><td>в, на, под</td></tr>
+            <tr><td>Союз</td><td>—</td><td>и, но, потому что</td></tr>
+            <tr><td>Частица</td><td>—</td><td>не, же, ли</td></tr>
+            <tr><td>Междометие</td><td>—</td><td>ах, увы, эй</td></tr>
+          </table>
+          <p><b>Склонение существительных:</b> 1-е (ж.р., м.р. на -а/-я), 2-е (м.р. нулевое, ср.р. -о/-е), 3-е (ж.р. на -ь).</p>
+          <p><b>Спряжение глаголов:</b> I (окончания -ешь, -ет, -ем, -ете, -ут/-ют), II (-ишь, -ит, -им, -ите, -ат/-ят).</p>`
+      },
+      {
+        title: "Правописание корней",
+        content: `
+          <h4>Чередующиеся гласные</h4>
+          <ul>
+            <li><b>-гар-/-гор-</b>: без ударения — О (загорать), под ударением — А (загар)</li>
+            <li><b>-зар-/-зор-</b>: без ударения — А (заря), под ударением — что слышится</li>
+            <li><b>-лаг-/-лож-</b>: перед Г — А, перед Ж — О (предлагать / предложить)</li>
+            <li><b>-раст-/-ращ-/-рос-</b>: перед СТ, Щ — А, перед С — О (растение, росла)</li>
+            <li><b>-бер-/-бир-</b>: есть суффикс -а- → И (собирать), нет → Е (соберу)</li>
+            <li><b>-кас-/-кос-</b>: есть -а- → А (касаться), нет → О (коснуться)</li>
+            <li><b>-мак-/-мок-</b>: мак — погружать в жидкость (макать), мок — пропускать жидкость (промокнуть)</li>
+            <li><b>-равн-/-ровн-</b>: равн — равный (равнение), ровн — ровный (ровный)</li>
+            <li><b>-плав-/-плов-</b>: плав (плавать), плов (пловец, пловчиха)</li>
+          </ul>
+          <div class="tip">💡 Проверяемая гласная: измени слово так, чтобы гласная была под ударением (вода — воды).</div>`
+      },
+      {
+        title: "Исключения из правил",
+        content: `
+          <h4>Чередующиеся гласные</h4>
+          <div class="exception">⚠️ <b>-раст-/-ращ-/-рос-:</b> исключения — <b>росток, ростовщик, Ростов, Ростислав, отрасль</b> (пишется А, хотя перед СТ/С).</div>
+          <div class="exception">⚠️ <b>-гар-/-гор-:</b> исключения — <b>выгарки, изгарь, пригарь</b> (пишется А без ударения).</div>
+          <div class="exception">⚠️ <b>-зар-/-зор-:</b> исключение — <b>зоревать</b> (пишется О без ударения).</div>
+          <div class="exception">⚠️ <b>-плав-/-плов-:</b> исключения — <b>пловец, пловчиха, плывун</b>.</div>
+          <div class="exception">⚠️ <b>-равн-/-ровн-:</b> исключения — <b>равнина, ровесник, поровну, уровень</b>.</div>
+          <div class="exception">⚠️ <b>-мак-/-мок-:</b> исключение — <b>промокашка</b>.</div>
+          <div class="exception">⚠️ <b>-лаг-/-лож-:</b> исключение — <b>полог</b>.</div>
+
+          <h4>Приставки ПРЕ- / ПРИ-</h4>
+          <div class="exception">⚠️ Слова с <b>ПРЕ-</b> (не «очень» и не «пере-»): <b>президент, премьера, препарат, претензия, премия, предание, привилегия</b> (исключения-запоминалки).</div>
+          <div class="exception">⚠️ Слова с <b>ПРИ-</b> (не приближение/присоединение): <b>приключение, прилежный, приятный, природа, пример, привет, причина</b>.</div>
+
+          <h4>Ы / И после Ц</h4>
+          <div class="exception">⚠️ После Ц пишется <b>Ы</b> в словах-исключениях: <b>цыган, цыплёнок, цыпочки, цыц, цып-цып</b> и в суффиксах -ын (сестрицын). В остальных случаях — И (цирк, цифра).</div>
+
+          <h4>О / Ё после шипящих</h4>
+          <div class="exception">⚠️ Пишется <b>О</b> в словах-исключениях: <b>шов, шорох, крыжовник, капюшон, обжора, трущоба, чащоба, чопорный, шорты, шоколад, шофёр</b>.</div>
+
+          <h4>Н / НН в прилагательных</h4>
+          <div class="exception">⚠️ Исключения (пишется <b>НН</b>, хотя суффикс -ан-/-ян-): <b>стеклянный, оловянный, деревянный</b>.</div>
+          <div class="exception">⚠️ Исключения (пишется <b>Н</b>, хотя основа на -н): <b>ветреный</b> (но: безветренный).</div>
+
+          <h4>НЕ с причастиями и прилагательными</h4>
+          <div class="exception">⚠️ Всегда <b>раздельно</b> с НЕ: <b>не рад, не должен, не готов, не обязан, не намерен</b>.</div>
+          <div class="exception">⚠️ Всегда <b>слитно</b> с НЕ: <b>негодовать, ненавидеть, недоумевать, неистовствовать, невзлюбить</b> (без НЕ не употребляются).</div>
+
+          <h4>Корни с чередованием -им-/-ин-</h4>
+          <div class="exception">⚠️ Исключения: <b>сочетать, сочетание, чета</b> (пишется Е, хотя есть суффикс -а-).</div>
+
+          <h4>Правописание Ъ и Ь</h4>
+          <div class="exception">⚠️ Ъ пишется перед Е, Ё, Ю, Я после приставок на согласную: <b>подъезд, объём, адъютант</b>. В словах <b>обезьяна, пьеса, вьюга</b> — Ь (не приставка).</div>
+
+          <div class="tip">💡 Исключения — это слова, которые не подчиняются правилу. Их нужно просто запомнить!</div>`
+      },
+      {
+        title: "Правописание приставок и суффиксов",
+        content: `
+          <ul>
+            <li><b>При-</b> — приближение (приехать), присоединение (приклеить), неполное действие (присесть)</li>
+            <li><b>Пре-</b> — = «очень» (прекрасный), = «пере-» (преградить)</li>
+            <li><b>На -з/-с</b>: без-, воз-, из-, низ-, раз-, чрез- — перед звонкими пишется З, перед глухими — С (безбедный — бесполезный)</li>
+            <li><b>Неизменяемые:</b> с-, за-, на-, над-, по-, под-, про-, до-, об-, от-</li>
+          </ul>
+          <div class="tip">💡 После русских приставок на согласную пишется И (играть → сыграть — исключение, разыграть), после приставок на гласную — И (поиграть).</div>
+          <p><b>Суффиксы -ек-/-ик-:</b> -ик- сохраняет гласную при склонении (ключик — ключика), -ек- выпадает (замочек — замочка).</p>
+          <p><b>-ова-/-ева-</b> (горюю) и <b>-ыва-/-ива-</b> (рассказываю).</p>`
+      },
+      {
+        title: "Правописание НЕ и НИ",
+        content: `
+          <p><b>НЕ пишется слитно:</b></p>
+          <ul>
+            <li>слова без НЕ не употребляются: ненавидеть, небрежный</li>
+            <li>можно заменить синонимом без НЕ: неправда (= ложь)</li>
+          </ul>
+          <p><b>НЕ пишется раздельно:</b></p>
+          <ul>
+            <li>с глаголами и деепричастиями: не знал, не думая</li>
+            <li>есть противопоставление с А: не правда, а ложь</li>
+            <li>с краткими причастиями: не сделано</li>
+            <li>слова: далеко не, вовсе не, отнюдь не</li>
+          </ul>
+          <div class="tip">💡 НЕ с причастиями: слитно, если нет зависимых слов и противопоставления (непрочитанная книга); раздельно, если есть зависимые слова (не прочитанная мной книга).</div>
+          <p><b>НИ</b> усиливает отрицание: ни один не пришёл; в устойчивых сочетаниях: ни свет ни заря.</p>`
+      },
+      {
+        title: "Пунктуация: знаки при однородных членах",
+        content: `
+          <p><b>Запятая ставится:</b></p>
+          <ul>
+            <li>между однородными членами без союзов: <i>Я люблю яблоки, груши, сливы.</i></li>
+            <li>перед союзами а, но: <i>Он умён, но ленив.</i></li>
+            <li>при повторяющихся союзах: <i>и то, и это</i></li>
+          </ul>
+          <p><b>Запятая НЕ ставится:</b></p>
+          <ul>
+            <li>перед одиночным союзом и/или: <i>Я люблю яблоки и груши.</i></li>
+            <li>во фразеологизмах: <i>и смех и слёзы</i></li>
+          </ul>`
+      },
+      {
+        title: "Обособленные члены предложения",
+        content: `
+          <p><b>Причастный оборот</b> обособляется, если стоит после определяемого слова:</p>
+          <p><i>Книга, лежавшая на столе, была интересной.</i></p>
+          <p><b>Деепричастный оборот</b> обособляется всегда:</p>
+          <p><i>Читая книгу, я делал заметки.</i></p>
+          <p><b>Обращение</b> выделяется запятыми: <i>Мама, приходи!</i></p>
+          <div class="tip">💡 Вводные слова (конечно, наверное, во-первых) выделяются запятыми.</div>`
+      },
+      {
+        title: "Сложное предложение",
+        content: `
+          <p><b>Сложносочинённое (ССП)</b> — части равноправны, союзы и, а, но, или:</p>
+          <p><i>Солнце село, и стало прохладно.</i></p>
+          <p><b>Сложноподчинённое (СПП)</b> — есть главная и придаточная часть, союзы что, чтобы, когда, если, который:</p>
+          <p><i>Я знаю, что ты придёшь.</i></p>
+          <p><b>Бессоюзное (БСП)</b> — части соединены без союзов:</p>
+          <p><i>Пришла зима — выпал снег.</i></p>
+          <p><b>Типы придаточных:</b> определительные (который), изъяснительные (что), обстоятельственные (когда, если, потому что).</p>`
+      },
+      {
+        title: "Орфоэпия и лексика",
+        content: `
+          <p><b>Орфоэпические нормы:</b> звонИт, каталОг, договОр, красИвее, тОрты, бАнты, шАрфы.</p>
+          <p><b>Лексические средства:</b> синонимы (слова с близким значением), антонимы (противоположные), омонимы (одинаковые по звучанию, разные по значению), паронимы (сходные по звучанию).</p>
+          <p><b>Фразеологизмы</b> — устойчивые сочетания: бить баклуши, водить за нос.</p>
+          <div class="tip">💡 Устаревшие слова: историзмы (предметы ушли — кольчуга) и архаизмы (слова ушли — очи).</div>`
+      }
+    ]
+  },
+
+  physics: {
+    name: "Физика", emoji: "⚛️", desc: "Механика, электричество, оптика",
+    topics: [
+      {
+        title: "Кинематика",
+        content: `
+          <div class="formula">v = s / t — скорость (равномерное движение)</div><br>
+          <div class="formula">a = (v − v₀) / t — ускорение</div><br>
+          <div class="formula">v = v₀ + at — скорость при равноускоренном движении</div><br>
+          <div class="formula">s = v₀t + at²/2 — путь</div><br>
+          <div class="formula">s = (v² − v₀²) / 2a</div>
+          <p>Свободное падение: g ≈ 9,8 м/с² (часто округляют до 10).</p>
+          <div class="tip">💡 При движении по окружности: v = 2πR/T, a = v²/R.</div>`
+      },
+      {
+        title: "Динамика и законы Ньютона",
+        content: `
+          <div class="formula">F = m·a — второй закон Ньютона</div><br>
+          <div class="formula">F = G·m₁m₂/r² — закон всемирного тяготения</div><br>
+          <div class="formula">F = μN — сила трения</div><br>
+          <div class="formula">F = kx — закон Гука</div><br>
+          <div class="formula">p = m·v — импульс</div><br>
+          <div class="formula">FΔt = Δp — изменение импульса</div>
+          <p>I закон Ньютона: тело движется равномерно и прямолинейно, если на него не действуют силы. III закон: сила действия равна силе противодействия.</p>`
+      },
+      {
+        title: "Давление и плавание тел",
+        content: `
+          <div class="formula">p = F / S — давление (Па)</div><br>
+          <div class="formula">p = ρ·g·h — гидростатическое давление</div><br>
+          <div class="formula">Fₐ = ρж·g·V — сила Архимеда</div>
+          <p><b>Условия плавания тел:</b></p>
+          <ul>
+            <li>ρтела &lt; ρжидкости — тело всплывает</li>
+            <li>ρтела = ρжидкости — тело плавает внутри</li>
+            <li>ρтела &gt; ρжидкости — тело тонет</li>
+          </ul>
+          <div class="tip">💡 1 атм ≈ 101 325 Па ≈ 760 мм рт. ст. Закон Паскаля: давление передаётся во все стороны одинаково.</div>`
+      },
+      {
+        title: "Работа, энергия, мощность",
+        content: `
+          <div class="formula">A = F·s·cos α — работа</div><br>
+          <div class="formula">N = A / t — мощность</div><br>
+          <div class="formula">Eк = mv²/2 — кинетическая энергия</div><br>
+          <div class="formula">Eп = mgh — потенциальная энергия</div><br>
+          <div class="formula">η = Aп / Aз · 100% — КПД</div>
+          <p>Закон сохранения энергии: полная энергия замкнутой системы постоянна.</p>
+          <p><b>Золотое правило механики:</b> во сколько раз выигрываем в силе, во столько раз проигрываем в расстоянии.</p>`
+      },
+      {
+        title: "Молекулярная физика и термодинамика",
+        content: `
+          <p>Основные положения МКТ: все тела состоят из частиц; частицы движутся хаотично; частицы взаимодействуют.</p>
+          <div class="formula">pV = νRT — уравнение Менделеева–Клапейрона</div><br>
+          <div class="formula">pV = (m/M)RT</div><br>
+          <div class="formula">T = t + 273 — перевод в Кельвины</div><br>
+          <div class="formula">Eср = (3/2)kT — средняя кинетическая энергия</div>
+          <p><b>Газовые законы:</b></p>
+          <ul>
+            <li>Изотермический (T = const): pV = const (закон Бойля–Мариотта)</li>
+            <li>Изобарный (p = const): V/T = const (закон Гей-Люссака)</li>
+            <li>Изохорный (V = const): p/T = const (закон Шарля)</li>
+          </ul>
+          <div class="tip">💡 I закон термодинамики: ΔU = Q − A (или Q = ΔU + A).</div>`
+      },
+      {
+        title: "Электричество",
+        content: `
+          <div class="formula">I = U / R — закон Ома</div><br>
+          <div class="formula">U = A / q — напряжение</div><br>
+          <div class="formula">P = U·I — мощность тока</div><br>
+          <div class="formula">Q = I²·R·t — закон Джоуля–Ленца</div><br>
+          <div class="formula">q = I·t — заряд</div><br>
+          <div class="formula">F = k·q₁q₂/r² — закон Кулона (k ≈ 9·10⁹)</div>
+          <p>Последовательное соединение: R = R₁ + R₂, I одинакова.</p>
+          <p>Параллельное соединение: 1/R = 1/R₁ + 1/R₂, U одинаково.</p>
+          <div class="tip">💡 Сопротивление проводника: R = ρl/S, где ρ — удельное сопротивление.</div>`
+      },
+      {
+        title: "Переменный ток",
+        content: `
+          <p>Переменный ток — ток, периодически меняющий направление и величину.</p>
+          <div class="formula">I = Iₘ·sin(ωt) — мгновенное значение тока</div><br>
+          <div class="formula">Iд = Iₘ / √2 — действующее значение</div><br>
+          <div class="formula">Uд = Uₘ / √2</div><br>
+          <div class="formula">T = 2π/ω — период</div>
+          <p>Стандартная частота в России — 50 Гц, напряжение в розетке — 220 В (действующее).</p>
+          <div class="tip">💡 Трансформатор: U₁/U₂ = N₁/N₂ — коэффициент трансформации.</div>`
+      },
+      {
+        title: "Магнитное поле и электромагнитная индукция",
+        content: `
+          <p>Магнитное поле порождается движущимися зарядами и токами.</p>
+          <div class="formula">F = B·I·l·sin α — сила Ампера</div><br>
+          <div class="formula">F = q·v·B·sin α — сила Лоренца</div><br>
+          <div class="formula">Φ = B·S·cos α — магнитный поток</div><br>
+          <div class="formula">E = −ΔΦ / Δt — закон электромагнитной индукции</div>
+          <div class="tip">💡 Правило левой руки — для силы Ампера, правило правой руки — для направления индукционного тока.</div>`
+      },
+      {
+        title: "Тепловые явления",
+        content: `
+          <div class="formula">Q = c·m·Δt — нагревание</div><br>
+          <div class="formula">Q = λ·m — плавление</div><br>
+          <div class="formula">Q = L·m — парообразование</div><br>
+          <div class="formula">Q = q·m — сгорание топлива</div>
+          <p>Температура плавления льда — 0 °C, кипения воды — 100 °C.</p>
+          <p>Удельная теплоёмкость воды c = 4200 Дж/(кг·°C).</p>
+          <div class="tip">💡 КПД теплового двигателя: η = (Qн − Qх) / Qн · 100%.</div>`
+      },
+      {
+        title: "Оптика",
+        content: `
+          <div class="formula">v = c / n — скорость света в среде</div><br>
+          <div class="formula">sin α / sin β = n — закон преломления</div><br>
+          <div class="formula">D = 1 / F — оптическая сила линзы</div><br>
+          <div class="formula">1/F = 1/d + 1/f — формула тонкой линзы</div>
+          <div class="tip">💡 Угол падения равен углу отражения. Скорость света в вакууме c ≈ 3·10⁸ м/с.</div>`
+      },
+      {
+        title: "Колебания и волны",
+        content: `
+          <div class="formula">T = 1 / ν — период</div><br>
+          <div class="formula">T = 2π√(l/g) — период математического маятника</div><br>
+          <div class="formula">T = 2π√(m/k) — период пружинного маятника</div><br>
+          <div class="formula">λ = v·T — длина волны</div>
+          <p>Звук — механическая волна, распространяется в среде. Электромагнитные волны распространяются в вакууме со скоростью света.</p>`
+      },
+      {
+        title: "Ядерная физика",
+        content: `
+          <p><b>Состав атома:</b> ядро (протоны + нейтроны) и электроны.</p>
+          <p><b>Изотопы</b> — атомы одного элемента с разным числом нейтронов.</p>
+          <div class="formula">E = mc² — энергия связи (Эйнштейн)</div><br>
+          <div class="formula">A = Z + N (массовое число = протоны + нейтроны)</div>
+          <p><b>Виды радиоактивного распада:</b></p>
+          <ul>
+            <li><b>Альфа (α)</b> — вылет ядра гелия (²⁴He)</li>
+            <li><b>Бета (β)</b> — вылет электрона</li>
+            <li><b>Гамма (γ)</b> — электромагнитное излучение</li>
+          </ul>
+          <div class="tip">💡 Закон радиоактивного распада: N = N₀·2^(−t/T), где T — период полураспада.</div>`
+      }
+    ]
+  },
+
+  chemistry: {
+    name: "Химия", emoji: "🧪", desc: "Вещества, реакции, элементы",
+    topics: [
+      {
+        title: "Основные понятия",
+        content: `
+          <ul>
+            <li><b>Атом</b> — мельчайшая химически неделимая частица</li>
+            <li><b>Молекула</b> — наименьшая частица вещества, сохраняющая его свойства</li>
+            <li><b>Моль</b> — количество вещества, содержащее 6,02·10²³ частиц</li>
+            <li><b>Молярная масса</b> M = m / n (г/моль)</li>
+            <li><b>Молярный объём</b> газа при н.у. = 22,4 л/моль</li>
+          </ul>
+          <div class="formula">n = m / M</div>
+          <div class="formula">V = n · 22,4 л (при н.у.)</div>
+          <div class="formula">N = n · Nₐ (Nₐ = 6,02·10²³)</div>
+          <p>Относительная атомная масса (Ar) и молекулярная масса (Mr).</p>`
+      },
+      {
+        title: "Периодическая таблица",
+        content: `
+          <p>Периодический закон Д. И. Менделеева: свойства элементов находятся в периодической зависимости от заряда ядра атома.</p>
+          <table>
+            <tr><th>Группа</th><th>Элементы</th></tr>
+            <tr><td>Щелочные металлы</td><td>Li, Na, K, Rb, Cs</td></tr>
+            <tr><td>Щёлочноземельные</td><td>Ca, Sr, Ba</td></tr>
+            <tr><td>Галогены</td><td>F, Cl, Br, I</td></tr>
+            <tr><td>Инертные газы</td><td>He, Ne, Ar, Kr, Xe</td></tr>
+          </table>
+          <div class="tip">💡 Валентность определяется по номеру группы (для главных подгрупп).</div>
+          <p>Строение атома: ядро (протоны + нейтроны) и электронная оболочка. Число протонов = порядковый номер.</p>
+          <p>Периоды (1–7) и группы (I–VIII).</p>`
+      },
+      {
+        title: "Типы химических реакций",
+        content: `
+          <ul>
+            <li><b>Соединения:</b> A + B → AB</li>
+            <li><b>Разложения:</b> AB → A + B</li>
+            <li><b>Замещения:</b> A + BC → AC + B</li>
+            <li><b>Обмена:</b> AB + CD → AD + CB</li>
+          </ul>
+          <p>Закон сохранения массы: масса реагентов = массе продуктов.</p>
+          <p>Признаки реакции: выделение газа, осадок, изменение цвета, выделение тепла и света.</p>
+          <p>Экзотермические (с выделением тепла) и эндотермические (с поглощением) реакции.</p>`
+      },
+      {
+        title: "Основные классы неорганических веществ",
+        content: `
+          <table>
+            <tr><th>Класс</th><th>Пример</th><th>Общая формула</th></tr>
+            <tr><td>Оксиды</td><td>CaO, CO₂</td><td>ЭₓOᵧ</td></tr>
+            <tr><td>Кислоты</td><td>HCl, H₂SO₄</td><td>HₓA</td></tr>
+            <tr><td>Основания</td><td>NaOH, Cu(OH)₂</td><td>Me(OH)ₓ</td></tr>
+            <tr><td>Соли</td><td>NaCl, CaCO₃</td><td>MeₓAᵧ</td></tr>
+          </table>
+          <div class="tip">💡 Кислоты изменяют окраску индикаторов: лакмус → красный, метилоранж → розовый. Щёлочи: лакмус → синий, фенолфталеин → малиновый.</div>
+          <p>Основные оксиды + кислоты → соль + вода. Кислотные оксиды + основания → соль + вода.</p>`
+      },
+      {
+        title: "Растворы и концентрация",
+        content: `
+          <div class="formula">ω = m(в-ва) / m(р-ра) · 100% — массовая доля</div><br>
+          <div class="formula">C = n / V — молярная концентрация (моль/л)</div>
+          <p>Растворимость — способность вещества растворяться в воде.</p>
+          <p>Электролиты — вещества, проводящие ток в растворе (кислоты, соли, щёлочи).</p>`
+      },
+      {
+        title: "Органическая химия (основы)",
+        content: `
+          <p><b>Углеводороды:</b> метан CH₄, этан C₂H₆, этилен C₂H₄, ацетилен C₂H₂.</p>
+          <p><b>Спирты:</b> этанол C₂H₅OH. <b>Кислоты:</b> уксусная CH₃COOH.</p>
+          <p><b>Полимеры:</b> полиэтилен, крахмал, белки.</p>
+          <div class="tip">💡 Органические вещества содержат углерод (кроме CO, CO₂, карбонатов).</div>`
+      }
+    ]
+  },
+
+  biology: {
+    name: "Биология", emoji: "🧬", desc: "Клетка, организм, экосистемы",
+    topics: [
+      {
+        title: "Клетка",
+        content: `
+          <p><b>Органоиды клетки:</b></p>
+          <ul>
+            <li><b>Ядро</b> — хранение наследственной информации</li>
+            <li><b>Митохондрии</b> — «энергетические станции» клетки</li>
+            <li><b>Рибосомы</b> — синтез белка</li>
+            <li><b>Хлоропласты</b> — фотосинтез (только в растениях)</li>
+            <li><b>Лизосомы</b> — расщепление веществ</li>
+            <li><b>Комплекс Гольджи</b> — упаковка и транспорт веществ</li>
+            <li><b>ЭПС</b> — синтез и транспорт</li>
+          </ul>
+          <div class="tip">💡 Растительная клетка отличается от животной наличием клеточной стенки, хлоропластов и вакуоли.</div>`
+      },
+      {
+        title: "Фотосинтез и дыхание",
+        content: `
+          <p><b>Фотосинтез</b> (в хлоропластах, на свету):</p>
+          <div class="formula">6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂</div>
+          <p><b>Дыхание</b> (в митохондриях):</p>
+          <div class="formula">C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + энергия</div>
+          <p>Фазы фотосинтеза: световая (образование АТФ и НАДФ·Н) и темновая (фиксация CO₂, синтез глюкозы).</p>`
+      },
+      {
+        title: "Генетика",
+        content: `
+          <p>Основные понятия: ген, аллель, генотип, фенотип.</p>
+          <p><b>Законы Менделя:</b></p>
+          <ul>
+            <li>Закон единообразия гибридов первого поколения</li>
+            <li>Закон расщепления (3:1)</li>
+            <li>Закон независимого наследования</li>
+          </ul>
+          <div class="tip">💡 Доминантный признак обозначается заглавной буквой (A), рецессивный — строчной (a).</div>
+          <p>Моногибридное скрещивание: Aa × Aa → 1AA : 2Aa : 1aa (3:1 по фенотипу).</p>
+          <p>Сцепленное наследование (Морган), кроссинговер.</p>`
+      },
+      {
+        title: "Человек и его здоровье",
+        content: `
+          <ul>
+            <li><b>Скелет</b> — опора и защита (206 костей)</li>
+            <li><b>Кровеносная система</b> — сердце, сосуды; большой и малый круги кровообращения</li>
+            <li><b>Дыхательная система</b> — лёгкие, газообмен</li>
+            <li><b>Пищеварительная система</b> — желудок, кишечник, печень</li>
+            <li><b>Нервная система</b> — головной и спинной мозг, рефлексы</li>
+            <li><b>Эндокринная система</b> — гормоны, железы</li>
+          </ul>
+          <div class="tip">💡 Группы крови: I (0), II (A), III (B), IV (AB). Резус-фактор — Rh+ или Rh−.</div>
+          <p>Иммунитет — защита организма (клеточный и гуморальный).</p>`
+      },
+      {
+        title: "Экология",
+        content: `
+          <p><b>Экосистема</b> — совокупность живых организмов и среды их обитания.</p>
+          <ul>
+            <li><b>Продуценты</b> — растения (создают органику)</li>
+            <li><b>Консументы</b> — животные (потребляют)</li>
+            <li><b>Редуценты</b> — бактерии и грибы (разлагают)</li>
+          </ul>
+          <p>Цепь питания: растение → травоядное → хищник.</p>
+          <div class="tip">💡 Правило 10%: на следующий трофический уровень переходит ~10% энергии.</div>
+          <p>Биосфера — оболочка Земли, населённая живыми организмами.</p>`
+      },
+      {
+        title: "Эволюция и многообразие",
+        content: `
+          <p><b>Теория Дарвина:</b> наследственная изменчивость, борьба за существование, естественный отбор.</p>
+          <p><b>Царства живой природы:</b> бактерии, грибы, растения, животные.</p>
+          <p>Классификация: вид → род → семейство → отряд → класс → тип → царство.</p>
+          <div class="tip">💡 Вид — основная единица классификации; особи одного вида скрещиваются и дают плодовитое потомство.</div>`
+      }
+    ]
+  },
+
+  history: {
+    name: "История", emoji: "🏛️", desc: "Древний мир, Средневековье, Новое время",
+    topics: [
+      {
+        title: "Древний мир",
+        content: `
+          <p><b>Древняя Греция:</b> демократия в Афинах (V в. до н.э.), Спарта, Александр Македонский.</p>
+          <p><b>Древний Рим:</b> республика → империя, Юлий Цезарь, падение Западной Римской империи (476 г.).</p>
+          <p><b>Древний Восток:</b> Египет (пирамиды), Месопотамия (клинопись), Индия (касты), Китай (Великая стена).</p>
+          <div class="tip">💡 476 год — конец античности и начало Средневековья.</div>`
+      },
+      {
+        title: "Средние века",
+        content: `
+          <ul>
+            <li>Великое переселение народов (IV–VII вв.)</li>
+            <li>Феодальная раздробленность</li>
+            <li>Крестовые походы (XI–XIII вв.)</li>
+            <li>Возрождение (XIV–XVI вв.)</li>
+            <li>Образование Древнерусского государства (862 г. — призвание Рюрика)</li>
+            <li>Крещение Руси (988 г. — Владимир Святославич)</li>
+            <li>Монгольское нашествие (XIII в.)</li>
+          </ul>`
+      },
+      {
+        title: "Новое и Новейшее время",
+        content: `
+          <ul>
+            <li>Великие географические открытия (1492 — Колумб)</li>
+            <li>Реформация (XVI в.)</li>
+            <li>Французская революция (1789–1799)</li>
+            <li>Отечественная война 1812 г.</li>
+            <li>Отмена крепостного права в России (1861 г.)</li>
+            <li>Первая мировая война (1914–1918)</li>
+            <li>Революция 1917 г. в России</li>
+            <li>Вторая мировая война (1939–1945)</li>
+            <li>Великая Отечественная война (1941–1945)</li>
+          </ul>`
+      },
+      {
+        title: "Правители России (ключевые)",
+        content: `
+          <table>
+            <tr><th>Правитель</th><th>Годы</th><th>Событие</th></tr>
+            <tr><td>Рюрик</td><td>862–879</td><td>Основание династии</td></tr>
+            <tr><td>Владимир Святой</td><td>980–1015</td><td>Крещение Руси (988)</td></tr>
+            <tr><td>Ярослав Мудрый</td><td>1019–1054</td><td>«Русская Правда»</td></tr>
+            <tr><td>Иван Грозный</td><td>1533–1584</td><td>Опричнина, расширение</td></tr>
+            <tr><td>Пётр I</td><td>1682–1725</td><td>Реформы, империя (1721)</td></tr>
+            <tr><td>Екатерина II</td><td>1762–1796</td><td>Просвещённый абсолютизм</td></tr>
+          </table>`
+      },
+      {
+        title: "Ключевые даты",
+        content: `
+          <table>
+            <tr><th>Дата</th><th>Событие</th></tr>
+            <tr><td>862</td><td>Призвание Рюрика</td></tr>
+            <tr><td>988</td><td>Крещение Руси</td></tr>
+            <tr><td>1240</td><td>Невская битва</td></tr>
+            <tr><td>1380</td><td>Куликовская битва</td></tr>
+            <tr><td>1700–1721</td><td>Северная война</td></tr>
+            <tr><td>1812</td><td>Отечественная война</td></tr>
+            <tr><td>1861</td><td>Отмена крепостного права</td></tr>
+            <tr><td>1917</td><td>Революция</td></tr>
+            <tr><td>1941–1945</td><td>Великая Отечественная война</td></tr>
+          </table>`
+      }
+    ]
+  },
+
+  geography: {
+    name: "География", emoji: "🌍", desc: "Материки, климат, население",
+    topics: [
+      {
+        title: "Материки и океаны",
+        content: `
+          <p><b>Материки:</b> Евразия, Африка, Северная Америка, Южная Америка, Антарктида, Австралия.</p>
+          <p><b>Океаны:</b> Тихий (самый большой), Атлантический, Индийский, Северный Ледовитый, Южный.</p>
+          <div class="tip">💡 Самый большой материк — Евразия, самый маленький — Австралия.</div>
+          <p>Крупнейшие реки: Нил, Амазонка, Янцзы. Крупнейшие озёра: Каспийское море, Байкал, Верхнее.</p>`
+      },
+      {
+        title: "Климат",
+        content: `
+          <p>Основные климатические пояса: экваториальный, тропический, умеренный, полярный.</p>
+          <ul>
+            <li>Экваториальный — жарко и влажно весь год</li>
+            <li>Тропический — жарко, сухо</li>
+            <li>Умеренный — четыре сезона</li>
+            <li>Полярный — холодно, снег и лёд</li>
+          </ul>
+          <p>Климатообразующие факторы: широта, близость к океану, рельеф, течения.</p>`
+      },
+      {
+        title: "Население и страны",
+        content: `
+          <p>Численность населения Земли — около 8 млрд человек.</p>
+          <p>Крупнейшие по населению страны: Индия, Китай, США, Индонезия, Пакистан.</p>
+          <p>Крупнейшие по площади: Россия, Канада, Китай, США, Бразилия.</p>
+          <div class="tip">💡 Урбанизация — рост городов и доли городского населения.</div>`
+      },
+      {
+        title: "География России",
+        content: `
+          <ul>
+            <li>Площадь — 17,1 млн км² (самая большая страна)</li>
+            <li>11 часовых поясов</li>
+            <li>Крупнейшие реки: Волга, Обь, Енисей, Лена, Амур</li>
+            <li>Крупнейшее озеро — Байкал (самое глубокое в мире)</li>
+            <li>Столица — Москва</li>
+          </ul>`
+      },
+      {
+        title: "Природные зоны и рельеф",
+        content: `
+          <p><b>Природные зоны:</b> арктические пустыни, тундра, тайга, смешанные леса, степи, пустыни.</p>
+          <p><b>Формы рельефа:</b> равнины, плато, горы. Крупнейшие: Восточно-Европейская равнина, Урал, Кавказ, Гималаи.</p>
+          <div class="tip">💡 Самые высокие горы — Гималаи (Эверест 8848 м). Самая глубокая впадина — Марианская (≈ 11 км).</div>`
+      }
+    ]
+  },
+
+  literature: {
+    name: "Литература", emoji: "📖", desc: "Произведения, авторы, жанры",
+    topics: [
+      {
+        title: "Роды и жанры литературы",
+        content: `
+          <table>
+            <tr><th>Род</th><th>Жанры</th></tr>
+            <tr><td>Эпос</td><td>роман, повесть, рассказ, поэма</td></tr>
+            <tr><td>Лирика</td><td>стихотворение, ода, элегия</td></tr>
+            <tr><td>Драма</td><td>комедия, трагедия, драма</td></tr>
+          </table>`
+      },
+      {
+        title: "Средства выразительности",
+        content: `
+          <ul>
+            <li><b>Метафора</b> — скрытое сравнение («золото волос»)</li>
+            <li><b>Эпитет</b> — образное определение («ясный месяц»)</li>
+            <li><b>Олицетворение</b> — наделение неживого свойствами живого</li>
+            <li><b>Гипербола</b> — преувеличение</li>
+            <li><b>Литота</b> — преуменьшение</li>
+            <li><b>Сравнение</b> — «как», «словно»</li>
+            <li><b>Антитеза</b> — противопоставление</li>
+          </ul>`
+      },
+      {
+        title: "Русские писатели и произведения",
+        content: `
+          <ul>
+            <li><b>А. С. Пушкин</b> — «Евгений Онегин», «Капитанская дочка»</li>
+            <li><b>М. Ю. Лермонтов</b> — «Герой нашего времени», «Мцыри»</li>
+            <li><b>Н. В. Гоголь</b> — «Мёртвые души», «Ревизор»</li>
+            <li><b>И. С. Тургенев</b> — «Отцы и дети»</li>
+            <li><b>Ф. М. Достоевский</b> — «Преступление и наказание»</li>
+            <li><b>Л. Н. Толстой</b> — «Война и мир»</li>
+            <li><b>А. П. Чехов</b> — рассказы, пьесы</li>
+          </ul>`
+      },
+      {
+        title: "Литературные направления",
+        content: `
+          <ul>
+            <li><b>Классицизм</b> — строгие правила, культ разума (XVII–XVIII вв.)</li>
+            <li><b>Сентиментализм</b> — культ чувств (конец XVIII в.)</li>
+            <li><b>Романтизм</b> — герой-бунтарь, идеалы (XIX в.)</li>
+            <li><b>Реализм</b> — правдивое изображение жизни (XIX в.)</li>
+          </ul>`
+      },
+      {
+        title: "Стихосложение",
+        content: `
+          <p><b>Размеры:</b> хорей (ударение на 1-й слог), ямб (на 2-й), дактиль (на 1-й из трёх), амфибрахий (на 2-й из трёх), анапест (на 3-й из трёх).</p>
+          <p><b>Рифма:</b> парная (AABB), перекрёстная (ABAB), кольцевая (ABBA).</p>
+          <div class="tip">💡 Стопа — повторяющаяся группа слогов с одним ударением.</div>`
+      }
+    ]
+  },
+
+  english: {
+    name: "Английский язык", emoji: "🇬🇧", desc: "Грамматика, времена, лексика",
+    topics: [
+      {
+        title: "Времена глагола — подробно с примерами",
+        content: `
+          <p>В английском языке 12 основных времён. Ниже — все ключевые с формулами, примерами и словами-маркерами.</p>
+
+          <h4>Present Simple (простое настоящее)</h4>
+          <p><b>Когда:</b> регулярные действия, факты, привычки.</p>
+          <div class="formula">I/you/we/they + V; he/she/it + V+s</div>
+          <p><b>Примеры:</b> <i>I go to school every day.</i> (Я хожу в школу каждый день.) / <i>She works in a bank.</i> (Она работает в банке.)</p>
+          <p><b>Маркеры:</b> always, usually, often, sometimes, never, every day.</p>
+          <p><b>Отрицание:</b> I don't go. She doesn't go. <b>Вопрос:</b> Do you go? Does she go?</p>
+
+          <h4>Present Continuous (настоящее длительное)</h4>
+          <p><b>Когда:</b> действие происходит прямо сейчас, в момент речи.</p>
+          <div class="formula">am/is/are + Ving</div>
+          <p><b>Примеры:</b> <i>I am reading a book now.</i> (Я сейчас читаю книгу.) / <i>They are playing football.</i> (Они играют в футбол.)</p>
+          <p><b>Маркеры:</b> now, at the moment, Look!, Listen!</p>
+
+          <h4>Past Simple (простое прошедшее)</h4>
+          <p><b>Когда:</b> завершённое действие в прошлом.</p>
+          <div class="formula">V+ed / V2 (неправильные глаголы)</div>
+          <p><b>Примеры:</b> <i>I went to the cinema yesterday.</i> (Я ходил в кино вчера.) / <i>She bought a new dress.</i> (Она купила новое платье.)</p>
+          <p><b>Маркеры:</b> yesterday, last week, ago, in 2010.</p>
+          <p><b>Отрицание:</b> I didn't go. <b>Вопрос:</b> Did you go?</p>
+
+          <h4>Past Continuous (прошедшее длительное)</h4>
+          <p><b>Когда:</b> действие происходило в определённый момент в прошлом.</p>
+          <div class="formula">was/were + Ving</div>
+          <p><b>Примеры:</b> <i>I was reading at 5 o'clock yesterday.</i> (Я читал в 5 часов вчера.) / <i>They were sleeping when I came.</i> (Они спали, когда я пришёл.)</p>
+          <p><b>Маркеры:</b> at 5 o'clock, when, while.</p>
+
+          <h4>Future Simple (простое будущее)</h4>
+          <p><b>Когда:</b> спонтанное решение, обещание, предсказание.</p>
+          <div class="formula">will + V</div>
+          <p><b>Примеры:</b> <i>I will call you tomorrow.</i> (Я позвоню тебе завтра.) / <i>It will rain.</i> (Будет дождь.)</p>
+          <p><b>Маркеры:</b> tomorrow, next week, in the future, I think.</p>
+
+          <h4>Present Perfect (настоящее совершённое)</h4>
+          <p><b>Когда:</b> действие произошло в прошлом, но результат важен сейчас.</p>
+          <div class="formula">have/has + V3</div>
+          <p><b>Примеры:</b> <i>I have finished my homework.</i> (Я закончил домашнюю работу — результат сейчас.) / <i>She has been to London.</i> (Она была в Лондоне.)</p>
+          <p><b>Маркеры:</b> already, just, yet, ever, never, since, for.</p>
+
+          <h4>Past Perfect (прошедшее совершённое)</h4>
+          <p><b>Когда:</b> действие произошло раньше другого действия в прошлом.</p>
+          <div class="formula">had + V3</div>
+          <p><b>Примеры:</b> <i>I had finished my homework before my mother came.</i> (Я закончил домашнюю работу до того, как пришла мама.)</p>
+          <p><b>Маркеры:</b> before, after, by the time.</p>
+
+          <table>
+            <tr><th>Время</th><th>Формула</th><th>Пример</th></tr>
+            <tr><td>Present Simple</td><td>V / V+s</td><td>I go to school.</td></tr>
+            <tr><td>Present Continuous</td><td>am/is/are + Ving</td><td>I am reading.</td></tr>
+            <tr><td>Past Simple</td><td>V+ed / V2</td><td>I went home.</td></tr>
+            <tr><td>Past Continuous</td><td>was/were + Ving</td><td>I was reading.</td></tr>
+            <tr><td>Future Simple</td><td>will + V</td><td>I will call you.</td></tr>
+            <tr><td>Present Perfect</td><td>have/has + V3</td><td>I have done it.</td></tr>
+            <tr><td>Past Perfect</td><td>had + V3</td><td>I had finished.</td></tr>
+          </table>`
+      },
+      {
+        title: "Артикли",
+        content: `
+          <p><b>a / an</b> — неопределённый (перед исчисляемым в ед. ч.): a book, an apple.</p>
+          <p><b>the</b> — определённый (конкретный предмет): the book on the table.</p>
+          <div class="tip">💡 «an» ставится перед гласным звуком: an hour, an orange.</div>
+          <p>Артикль не ставится перед именами собственными, названиями языков, городов, стран (кроме the USA, the UK).</p>`
+      },
+      {
+        title: "Степени сравнения прилагательных",
+        content: `
+          <table>
+            <tr><th>Положительная</th><th>Сравнительная</th><th>Превосходная</th></tr>
+            <tr><td>big</td><td>bigger</td><td>the biggest</td></tr>
+            <tr><td>happy</td><td>happier</td><td>the happiest</td></tr>
+            <tr><td>beautiful</td><td>more beautiful</td><td>the most beautiful</td></tr>
+            <tr><td>good</td><td>better</td><td>the best</td></tr>
+            <tr><td>bad</td><td>worse</td><td>the worst</td></tr>
+          </table>`
+      },
+      {
+        title: "Модальные глаголы",
+        content: `
+          <ul>
+            <li><b>can</b> — уметь, мочь (could — прошедшее)</li>
+            <li><b>must</b> — должен (строгое долженствование)</li>
+            <li><b>should</b> — следует (совет)</li>
+            <li><b>may / might</b> — можно, возможно</li>
+          </ul>
+          <div class="tip">💡 После модальных глаголов частица to не ставится (кроме have to, ought to).</div>`
+      },
+      {
+        title: "Неправильные глаголы (топ-20)",
+        content: `
+          <table>
+            <tr><th>V1</th><th>V2</th><th>V3</th><th>Перевод</th></tr>
+            <tr><td>be</td><td>was/were</td><td>been</td><td>быть</td></tr>
+            <tr><td>go</td><td>went</td><td>gone</td><td>идти</td></tr>
+            <tr><td>do</td><td>did</td><td>done</td><td>делать</td></tr>
+            <tr><td>have</td><td>had</td><td>had</td><td>иметь</td></tr>
+            <tr><td>see</td><td>saw</td><td>seen</td><td>видеть</td></tr>
+            <tr><td>take</td><td>took</td><td>taken</td><td>брать</td></tr>
+            <tr><td>write</td><td>wrote</td><td>written</td><td>писать</td></tr>
+            <tr><td>read</td><td>read</td><td>read</td><td>читать</td></tr>
+          </table>`
+      },
+      {
+        title: "Предлоги и фразовые глаголы",
+        content: `
+          <p><b>Предлоги времени:</b> at (время), on (день), in (месяц, год, сезон).</p>
+          <p><b>Предлоги места:</b> in (внутри), on (на поверхности), under (под), between (между), next to (рядом).</p>
+          <p><b>Фразовые глаголы:</b> look for (искать), give up (сдаться), turn on (включить), put off (отложить).</p>`
+      }
+    ]
+  },
+
+  informatics: {
+    name: "Информатика", emoji: "💻", desc: "Алгоритмы, системы счисления, код",
+    topics: [
+      {
+        title: "Системы счисления",
+        content: `
+          <p>Позиционные системы: двоичная (2), восьмеричная (8), десятичная (10), шестнадцатеричная (16).</p>
+          <div class="formula">1011₂ = 1·2³ + 0·2² + 1·2¹ + 1·2⁰ = 11₁₀</div>
+          <p>Перевод из десятичной в двоичную — делением на 2 с записью остатков.</p>
+          <div class="tip">💡 В шестнадцатеричной системе цифры 10–15 обозначаются A–F.</div>`
+      },
+      {
+        title: "Алгоритмы",
+        content: `
+          <p><b>Алгоритм</b> — последовательность действий для решения задачи.</p>
+          <p>Свойства: дискретность, детерминированность, конечность, массовость, результативность.</p>
+          <p>Виды алгоритмов: линейный, разветвляющийся, циклический.</p>
+          <p>Способы записи: словесный, блок-схема, программа.</p>`
+      },
+      {
+        title: "Единицы информации",
+        content: `
+          <table>
+            <tr><th>Единица</th><th>Значение</th></tr>
+            <tr><td>1 байт</td><td>8 бит</td></tr>
+            <tr><td>1 Кбайт</td><td>1024 байт</td></tr>
+            <tr><td>1 Мбайт</td><td>1024 Кбайт</td></tr>
+            <tr><td>1 Гбайт</td><td>1024 Мбайт</td></tr>
+            <tr><td>1 Тбайт</td><td>1024 Гбайт</td></tr>
+          </table>`
+      },
+      {
+        title: "Основы программирования",
+        content: `
+          <p>Базовые конструкции: переменные, условия (if/else), циклы (for, while), функции.</p>
+          <div class="formula">if x &gt; 0: print("положительное")</div>
+          <p>Типы данных: целые (int), дробные (float), строки (str), логические (bool).</p>
+          <div class="tip">💡 В Python отступы обязательны — они заменяют фигурные скобки.</div>`
+      }
+    ]
+  },
+
+  social: {
+    name: "Обществознание", emoji: "⚖️", desc: "Общество, право, экономика",
+    topics: [
+      {
+        title: "Общество и сферы жизни",
+        content: `
+          <p>Сферы общества: экономическая, политическая, социальная, духовная.</p>
+          <p>Типы обществ: традиционное, индустриальное, постиндустриальное.</p>
+          <div class="tip">💡 Социальный институт — семья, государство, образование, религия.</div>`
+      },
+      {
+        title: "Государство и право",
+        content: `
+          <p>Признаки государства: территория, население, суверенитет, публичная власть, законы.</p>
+          <p>Формы правления: монархия (абсолютная, конституционная), республика (президентская, парламентская).</p>
+          <p>Права человека: личные, политические, социально-экономические, культурные.</p>`
+      },
+      {
+        title: "Экономика",
+        content: `
+          <ul>
+            <li><b>Экономические ресурсы:</b> труд, земля, капитал, предпринимательство</li>
+            <li><b>Спрос и предложение</b> — основа рынка</li>
+            <li><b>Деньги</b> — всеобщий эквивалент</li>
+            <li><b>Налоги</b> — прямые и косвенные</li>
+            <li><b>Бюджет</b> — доходы и расходы государства</li>
+          </ul>`
+      },
+      {
+        title: "Социальные отношения",
+        content: `
+          <p>Социальные группы: семья, нация, класс, молодёжь.</p>
+          <p>Социальная стратификация — деление общества на слои.</p>
+          <p>Социальная мобильность — перемещение человека между слоями.</p>`
+      }
+    ]
+  },
+
+  obzh: {
+    name: "ОБЖ", emoji: "🛡️", desc: "Безопасность, здоровье, чрезвычайные ситуации",
+    topics: [
+      {
+        title: "Чрезвычайные ситуации",
+        content: `
+          <p><b>Природные:</b> землетрясение, наводнение, ураган, пожар.</p>
+          <p><b>Техногенные:</b> аварии, взрывы, выбросы.</p>
+          <p><b>Социальные:</b> терроризм, конфликты.</p>
+          <div class="tip">💡 При землетрясении — встать в дверном проёме или под столом, не пользоваться лифтом.</div>`
+      },
+      {
+        title: "Здоровый образ жизни",
+        content: `
+          <ul>
+            <li>Режим дня и полноценный сон (8–9 часов)</li>
+            <li>Правильное питание</li>
+            <li>Физическая активность</li>
+            <li>Отказ от вредных привычек</li>
+            <li>Личная гигиена</li>
+          </ul>`
+      },
+      {
+        title: "Первая помощь",
+        content: `
+          <p>При кровотечении — давящая повязка, жгут.</p>
+          <p>При переломе — иммобилизация (обездвиживание).</p>
+          <p>При остановке дыхания — искусственное дыхание и массаж сердца (30:2).</p>
+          <div class="tip">💡 Телефоны экстренных служб: 112 — единый, 101 — пожарные, 102 — полиция, 103 — скорая.</div>`
+      }
+    ]
+  },
+
+  astronomy: {
+    name: "Астрономия", emoji: "🔭", desc: "Планеты, звёзды, Вселенная",
+    topics: [
+      {
+        title: "Солнечная система",
+        content: `
+          <p>Планеты по порядку от Солнца: Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран, Нептун.</p>
+          <ul>
+            <li><b>Юпитер</b> — самая большая планета</li>
+            <li><b>Сатурн</b> — знаменитые кольца</li>
+            <li><b>Земля</b> — единственная с жизнью</li>
+          </ul>
+          <div class="tip">💡 Луна — естественный спутник Земли. Солнце — звезда класса G.</div>`
+      },
+      {
+        title: "Звёзды и галактики",
+        content: `
+          <p>Звезда — раскалённый газовый шар, в котором идут термоядерные реакции.</p>
+          <p>Наша галактика — Млечный Путь (спиральная).</p>
+          <p>Световой год — расстояние, которое свет проходит за год (≈ 9,46·10¹² км).</p>
+          <p>Ближайшая к Солнцу звезда — Проксима Центавра (4,2 световых года).</p>`
+      },
+      {
+        title: "Вселенная",
+        content: `
+          <p>Возраст Вселенной — около 13,8 млрд лет.</p>
+          <p>Теория Большого взрыва — начало расширения Вселенной.</p>
+          <p>Красное смещение — доказательство расширения Вселенной.</p>`
+      }
+    ]
+  }
+};
+
+/* ============================================================
+   БАНК ЗАДАНИЙ ДЛЯ ТРЕНАЖЁРОВ (случайная выборка)
+   ============================================================ */
+const QUESTION_BANK = {
+  mathematics: [
+    { q: "Вычисли: 15 + 27", a: "42", hint: "Сложи десятки и единицы." },
+    { q: "Реши уравнение: 3x = 21. Чему равен x?", a: "7", hint: "Раздели обе части на 3." },
+    { q: "Найди дискриминант уравнения x² − 5x + 6 = 0", a: "1", hint: "D = b² − 4ac = 25 − 24." },
+    { q: "Чему равна площадь квадрата со стороной 6?", a: "36", hint: "S = a²." },
+    { q: "Вычисли: 2³ + 3²", a: "17", hint: "2³ = 8, 3² = 9." },
+    { q: "Найди 25% от 80", a: "20", hint: "25% = 1/4." },
+    { q: "Реши: 7x − 4 = 17. Чему равен x?", a: "3", hint: "7x = 21." },
+    { q: "Чему равна сумма углов треугольника (в градусах)?", a: "180", hint: "Классическая теорема." },
+    { q: "Вычисли: √144", a: "12", hint: "12 · 12 = 144." },
+    { q: "Найди значение: 5! (факториал)", a: "120", hint: "1·2·3·4·5." },
+    { q: "Периметр прямоугольника со сторонами 4 и 7?", a: "22", hint: "P = 2(a+b)." },
+    { q: "Чему равен sin 30°? (десятичной дробью)", a: "0.5", hint: "½ = 0,5." },
+    { q: "Реши: x² = 49. Найди положительный корень.", a: "7", hint: "√49." },
+    { q: "Вычисли: 12 · 8 − 20", a: "76", hint: "96 − 20." },
+    { q: "Чему равна площадь круга радиуса 3? (ответ через π, введи коэффициент: 9π → 9)", a: "9", hint: "S = πr² = 9π." },
+    { q: "Вычисли: 100 − 45", a: "55", hint: "Вычитание." },
+    { q: "Реши: x + 18 = 30. Чему равен x?", a: "12", hint: "x = 30 − 18." },
+    { q: "Чему равно 3⁴?", a: "81", hint: "3·3·3·3." },
+    { q: "Найди 10% от 250", a: "25", hint: "10% = 1/10." },
+    { q: "Площадь прямоугольника со сторонами 5 и 8?", a: "40", hint: "S = a·b." },
+    { q: "Сколько градусов в прямом угле?", a: "90", hint: "Прямой угол." },
+    { q: "Вычисли: 2⁵", a: "32", hint: "2·2·2·2·2." },
+    { q: "Реши: 4x = 36. Чему равен x?", a: "9", hint: "36 / 4." },
+    { q: "Чему равен cos 0°?", a: "1", hint: "Косинус нуля." },
+    { q: "Найди сумму чисел от 1 до 10.", a: "55", hint: "1+2+…+10." },
+    { q: "Вычисли: √81", a: "9", hint: "9 · 9 = 81." },
+    { q: "Чему равна площадь треугольника с основанием 10 и высотой 6?", a: "30", hint: "S = ½·a·h." },
+    { q: "Реши: 2x + 5 = 15. Чему равен x?", a: "5", hint: "2x = 10." },
+    { q: "Сколько процентов составляет 1/4?", a: "25", hint: "1/4 = 25%." },
+    { q: "Вычисли: 7² − 4²", a: "33", hint: "49 − 16." },
+    { q: "Чему равен tg 45°?", a: "1", hint: "sin45/cos45 = 1." }
+  ],
+  russian: [
+    { q: "Вставь пропущенную букву: заг..рать (чередование -гар-/-гор-)", a: "о", hint: "Без ударения пишется О." },
+    { q: "Вставь букву: предл..гать", a: "а", hint: "Перед Г пишется А." },
+    { q: "Вставь букву: соб..рать", a: "и", hint: "Есть суффикс -а- → И." },
+    { q: "Сколько Н пишется в слове «деревя..ый»?", a: "нн", hint: "Исключение: деревянный." },
+    { q: "Вставь букву: при..ехать (приближение)", a: "при", hint: "Приближение → при-." },
+    { q: "Какое окончание у глагола «он пиш..т»?", a: "ет", hint: "I спряжение." },
+    { q: "Вставь букву: р..стение", a: "а", hint: "Перед СТ — А." },
+    { q: "Слитно или раздельно: (не)правда, а ложь", a: "раздельно", hint: "Есть противопоставление с А." },
+    { q: "Вставь букву: ключ..к (суффикс -ек-/-ик-)", a: "и", hint: "Гласная сохраняется при склонении." },
+    { q: "Какое спряжение у глагола «дышать»?", a: "2", hint: "Исключение: гнать, держать, дышать, слышать." },
+    { q: "Вставь букву: бл..стать", a: "и", hint: "Есть суффикс -а- → И." },
+    { q: "Сколько запятых: «Я люблю яблоки груши сливы»?", a: "2", hint: "Между однородными без союзов." },
+    { q: "Вставь букву: зам..реть", a: "е", hint: "Нет суффикса -а- → Е." },
+    { q: "Какая часть речи слово «быстро»?", a: "наречие", hint: "Отвечает на вопрос «как?»." },
+    { q: "Вставь букву: прик..снуться", a: "о", hint: "Нет суффикса -а- → О." },
+    { q: "Вставь букву: пол..жить", a: "о", hint: "Перед Ж пишется О." },
+    { q: "Вставь букву: выр..сли", a: "о", hint: "Перед С пишется О." },
+    { q: "Сколько Н в слове «оловя..ый»?", a: "нн", hint: "Исключение: оловянный." },
+    { q: "Вставь букву: пр..красный (= «очень»)", a: "е", hint: "ПРЕ- = «очень»." },
+    { q: "Вставь букву: ц..рк", a: "и", hint: "После Ц пишется И (кроме исключений)." },
+    { q: "Вставь букву: ц..ган", a: "ы", hint: "Исключение: цыган." },
+    { q: "Какое окончание у глагола «они дыш..т»?", a: "ат", hint: "II спряжение, исключение." },
+    { q: "Слитно или раздельно: (не)навидеть", a: "слитно", hint: "Без НЕ не употребляется." },
+    { q: "Вставь букву: ш..рох", a: "о", hint: "Исключение: шорох." },
+    { q: "Вставь букву: крыж..вник", a: "о", hint: "Исключение: крыжовник." },
+    { q: "Какая часть речи слово «пять»?", a: "числительное", hint: "Отвечает на вопрос «сколько?»." },
+    { q: "Вставь букву: соб..ру", a: "е", hint: "Нет суффикса -а- → Е." },
+    { q: "Сколько запятых: «Он умён но ленив»?", a: "1", hint: "Перед союзом НО." },
+    { q: "Вставь букву: р..внина", a: "а", hint: "Исключение: равнина." },
+    { q: "Вставь букву: пор..вну", a: "о", hint: "Исключение: поровну." }
+  ],
+  english: [
+    { q: "Вставь форму: I ___ (to go) to school every day. (Present Simple)", a: "go", hint: "I + V." },
+    { q: "Вставь форму: She ___ (to read) now. (Present Continuous)", a: "is reading", hint: "is + Ving." },
+    { q: "Вставь форму: They ___ (to go) home yesterday. (Past Simple)", a: "went", hint: "V2 от go." },
+    { q: "Вставь форму: I ___ (to finish) my homework already. (Present Perfect)", a: "have finished", hint: "have + V3." },
+    { q: "Выбери артикль: ___ apple", a: "an", hint: "Перед гласным звуком." },
+    { q: "Сравнительная степень от «good»?", a: "better", hint: "Неправильная форма." },
+    { q: "Превосходная степень от «bad»?", a: "the worst", hint: "Неправильная форма." },
+    { q: "Вставь: He ___ (can) swim very well.", a: "can", hint: "Модальный глагол." },
+    { q: "Переведи: «яблоко»", a: "apple", hint: "Начинается с a." },
+    { q: "Вставь предлог: I go ___ school.", a: "to", hint: "Направление." },
+    { q: "Вставь форму: We ___ (to be) students.", a: "are", hint: "We + are." },
+    { q: "Вставь форму: She ___ (to have) a cat.", a: "has", hint: "She + has." },
+    { q: "Вставь форму: I ___ (to write) a letter now. (Present Continuous)", a: "am writing", hint: "am + Ving." },
+    { q: "Переведи: «книга»", a: "book", hint: "Начинается с b." },
+    { q: "Вставь: They ___ (to be) at home yesterday.", a: "were", hint: "Past Simple от be." },
+    { q: "Вставь форму: He ___ (to play) football every Sunday.", a: "plays", hint: "He + V+s." },
+    { q: "Вставь форму: We ___ (to watch) TV now.", a: "are watching", hint: "are + Ving." },
+    { q: "Вставь форму: She ___ (to buy) a dress yesterday.", a: "bought", hint: "V2 от buy." },
+    { q: "Вставь форму: I ___ (to see) this film. (Present Perfect)", a: "have seen", hint: "have + V3." },
+    { q: "Выбери артикль: ___ hour", a: "an", hint: "Гласный звук, хотя буква h." },
+    { q: "Сравнительная степень от «big»?", a: "bigger", hint: "Удвоение согласной." },
+    { q: "Превосходная степень от «good»?", a: "the best", hint: "Неправильная форма." },
+    { q: "Переведи: «дом»", a: "house", hint: "Начинается с h." },
+    { q: "Вставь предлог: I live ___ Moscow.", a: "in", hint: "Город → in." },
+    { q: "Вставь форму: He ___ (to be) a doctor.", a: "is", hint: "He + is." },
+    { q: "Вставь форму: They ___ (to have) a lot of friends.", a: "have", hint: "They + have." },
+    { q: "Вставь форму: I ___ (to do) my homework now. (Present Continuous)", a: "am doing", hint: "am + Ving." },
+    { q: "Переведи: «школа»", a: "school", hint: "Начинается с s." },
+    { q: "Вставь: She ___ (to be) at school yesterday.", a: "was", hint: "Past Simple от be." },
+    { q: "Вставь форму: He ___ (to finish) his work before I came. (Past Perfect)", a: "had finished", hint: "had + V3." }
+  ],
+  physics: [
+    { q: "Тело прошло 100 м за 20 с. Какова скорость (м/с)?", a: "5", hint: "v = s/t." },
+    { q: "Сила 20 Н действует на тело массой 4 кг. Каково ускорение (м/с²)?", a: "5", hint: "a = F/m." },
+    { q: "Чему равно ускорение свободного падения (м/с², округли до 10)?", a: "10", hint: "g ≈ 9,8 ≈ 10." },
+    { q: "Работа силы 10 Н на пути 5 м (Дж)?", a: "50", hint: "A = F·s." },
+    { q: "Мощность: работа 200 Дж за 4 с (Вт)?", a: "50", hint: "N = A/t." },
+    { q: "Кинетическая энергия тела массой 2 кг со скоростью 3 м/с (Дж)?", a: "9", hint: "mv²/2 = 2·9/2." },
+    { q: "Потенциальная энергия тела 2 кг на высоте 5 м (Дж, g=10)?", a: "100", hint: "mgh = 2·10·5." },
+    { q: "Напряжение 12 В, сопротивление 3 Ом. Сила тока (А)?", a: "4", hint: "I = U/R." },
+    { q: "Сила тока 2 А, напряжение 10 В. Мощность (Вт)?", a: "20", hint: "P = U·I." },
+    { q: "Заряд: ток 3 А за 5 с (Кл)?", a: "15", hint: "q = I·t." },
+    { q: "Скорость света в вакууме ≈ 3·10⁸ м/с. Сколько это в млн м/с?", a: "300", hint: "3·10⁸ = 300·10⁶." },
+    { q: "Период колебаний 0,5 с. Частота (Гц)?", a: "2", hint: "ν = 1/T." },
+    { q: "Температура плавления льда (°C)?", a: "0", hint: "Классика." },
+    { q: "Удельная теплоёмкость воды (Дж/(кг·°C))?", a: "4200", hint: "Запомни: 4200." },
+    { q: "КПД: полезная работа 80 Дж, затраченная 100 Дж (в %)?", a: "80", hint: "η = Aп/Aз·100%." },
+    { q: "Давление силы 100 Н на площадь 2 м² (Па)?", a: "50", hint: "p = F/S." },
+    { q: "Гидростатическое давление на глубине 10 м (кПа, ρ=1000, g=10)?", a: "100", hint: "p = ρgh = 1000·10·10." },
+    { q: "Сила Архимеда: объём 0,5 м³, ρ=1000, g=10 (Н)?", a: "5000", hint: "Fₐ = ρgV." },
+    { q: "Масса тела 5 кг, скорость 4 м/с. Импульс (кг·м/с)?", a: "20", hint: "p = mv." },
+    { q: "Тело падает 2 с (g=10). Какова скорость (м/с)?", a: "20", hint: "v = gt." },
+    { q: "Сила тока 4 А, сопротивление 5 Ом. Напряжение (В)?", a: "20", hint: "U = IR." },
+    { q: "Количество теплоты: c=4200, m=1 кг, Δt=10 (°C). Q (кДж)?", a: "42", hint: "Q = cmΔt = 42000 Дж." },
+    { q: "Действующее значение: амплитуда 10 А. Iд (А, округли)?", a: "7", hint: "Iₘ/√2 ≈ 7,07." },
+    { q: "Период 0,2 с. Частота (Гц)?", a: "5", hint: "ν = 1/T." },
+    { q: "Оптическая сила линзы с фокусом 0,5 м (дптр)?", a: "2", hint: "D = 1/F." },
+    { q: "Массовое число атома: протонов 6, нейтронов 6. Чему равно A?", a: "12", hint: "A = Z + N." },
+    { q: "Сила 50 Н на тело 10 кг. Ускорение (м/с²)?", a: "5", hint: "a = F/m." },
+    { q: "Работа 300 Дж за 15 с. Мощность (Вт)?", a: "20", hint: "N = A/t." },
+    { q: "Напряжение 220 В, сопротивление 110 Ом. Ток (А)?", a: "2", hint: "I = U/R." },
+    { q: "КПД: полезная 60, затраченная 80 (в %)?", a: "75", hint: "60/80·100%." }
+  ]
+};
+
+const TRAINER_CONFIG = {
+  mathematics: { title: "Тренажёр по математике", count: 10 },
+  russian: { title: "Тренажёр по русскому языку", count: 10 },
+  english: { title: "Тренажёр по английскому языку", count: 10 },
+  physics: { title: "Тренажёр по физике", count: 10 }
+};
+
+/* ============================================================
+   ЛОГИКА ПРИЛОЖЕНИЯ
+   ============================================================ */
+const tocEl = document.getElementById('toc');
+const mainEl = document.getElementById('main');
+const searchEl = document.getElementById('search');
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+let currentView = 'home';
+let currentQuestions = []; // текущий набор случайных заданий
+
+function toggleMenu() {
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('show');
+}
+function closeMenu() {
+  sidebar.classList.remove('open');
+  overlay.classList.remove('show');
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderToc() {
+  tocEl.innerHTML = '';
+  const homeBtn = document.createElement('button');
+  homeBtn.className = 'toc-item' + (currentView === 'home' ? ' active' : '');
+  homeBtn.textContent = '🏠 Главная';
+  homeBtn.onclick = () => { showHome(); closeMenu(); };
+  tocEl.appendChild(homeBtn);
+
+  Object.keys(DATA).forEach(key => {
+    const btn = document.createElement('button');
+    btn.className = 'toc-item' + (currentView === key ? ' active' : '');
+    btn.textContent = DATA[key].emoji + ' ' + DATA[key].name;
+    btn.onclick = () => { showSubject(key); closeMenu(); };
+    tocEl.appendChild(btn);
+  });
+
+  const sep = document.createElement('div');
+  sep.className = 'toc-sep';
+  tocEl.appendChild(sep);
+
+  const trainerBtn = document.createElement('button');
+  trainerBtn.className = 'toc-item' + (currentView === 'trainers' ? ' active' : '');
+  trainerBtn.textContent = '🎯 Тренажёры';
+  trainerBtn.onclick = () => { showTrainersList(); closeMenu(); };
+  tocEl.appendChild(trainerBtn);
+}
+
+function showHome() {
+  currentView = 'home';
+  renderToc();
+  mainEl.innerHTML = `
+    <div class="hero">
+      <h1>📚 Добро пожаловать в школьный справочник!</h1>
+      <p>Здесь собраны основные правила, формулы и факты по всем школьным предметам, а также интерактивные тренажёры со случайными заданиями.</p>
+      <div class="stats">
+        <div class="stat"><b>${Object.keys(DATA).length}</b><span>предметов</span></div>
+        <div class="stat"><b>${Object.values(DATA).reduce((s, d) => s + d.topics.length, 0)}</b><span>тем</span></div>
+        <div class="stat"><b>${Object.values(QUESTION_BANK).reduce((s, q) => s + q.length, 0)}</b><span>заданий в банке</span></div>
+      </div>
+    </div>
+    <div class="cards">
+      ${Object.keys(DATA).map(key => `
+        <div class="card" onclick="showSubject('${key}')">
+          <span class="emoji">${DATA[key].emoji}</span>
+          <h4>${DATA[key].name}</h4>
+          <p>${DATA[key].desc}</p>
+        </div>
+      `).join('')}
+      <div class="card" onclick="showTrainersList()" style="border-color:var(--accent);background:var(--accent-soft)">
+        <span class="emoji">🎯</span>
+        <h4>Тренажёры</h4>
+        <p>Случайные задания: математика, русский, английский, физика</p>
+      </div>
+    </div>
+  `;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showSubject(key) {
+  currentView = key;
+  renderToc();
+  const subj = DATA[key];
+  mainEl.innerHTML = `
+    <button class="back-btn" onclick="showHome()">← Назад на главную</button>
+    <div class="subject-header">
+      <span class="emoji">${subj.emoji}</span>
+      <div>
+        <h2>${subj.name}</h2>
+        <p style="color:var(--muted);font-size:14px">${subj.desc}</p>
+      </div>
+    </div>
+    ${subj.topics.map((t, i) => `
+      <div class="topic" data-title="${t.title.toLowerCase()}">
+        <h3>${i + 1}. ${t.title}</h3>
+        ${t.content}
+      </div>
+    `).join('')}
+  `;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ===== ТРЕНАЖЁРЫ ===== */
+function showTrainersList() {
+  currentView = 'trainers';
+  renderToc();
+  mainEl.innerHTML = `
+    <button class="back-btn" onclick="showHome()">← Назад на главную</button>
+    <div class="subject-header">
+      <span class="emoji">🎯</span>
+      <div>
+        <h2>Тренажёры заданий</h2>
+        <p style="color:var(--muted);font-size:14px">Случайная выборка из банка заданий</p>
+      </div>
+    </div>
+    <div class="cards">
+      ${Object.keys(TRAINER_CONFIG).map(key => `
+        <div class="card" onclick="showTrainer('${key}')">
+          <span class="emoji">${DATA[key].emoji}</span>
+          <h4>${TRAINER_CONFIG[key].title}</h4>
+          <p>${TRAINER_CONFIG[key].count} случайных заданий из ${QUESTION_BANK[key].length}</p>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function showTrainer(key) {
+  currentView = key;
+  renderToc();
+  const cfg = TRAINER_CONFIG[key];
+  const bank = QUESTION_BANK[key];
+  // Случайная выборка count заданий
+  currentQuestions = shuffle(bank).slice(0, Math.min(cfg.count, bank.length));
+  mainEl.innerHTML = `
+    <button class="back-btn" onclick="showTrainersList()">← К списку тренажёров</button>
+    <div class="subject-header">
+      <span class="emoji">${DATA[key].emoji}</span>
+      <div>
+        <h2>${cfg.title}</h2>
+        <p style="color:var(--muted);font-size:14px">${currentQuestions.length} случайных заданий из банка (${bank.length})</p>
+      </div>
+    </div>
+    <div class="trainer-wrap">
+      <div class="trainer-intro">🎲 Задания выбраны случайно! Введи ответ и нажми «Проверить». Регистр букв не важен. Дробные — через точку (0.5).</div>
+      <div class="trainer-controls">
+        <button class="q-btn" onclick="showTrainer('${key}')">🔄 Новый набор</button>
+        <button class="q-btn secondary" onclick="showTrainersList()">📋 К списку</button>
+      </div>
+      ${currentQuestions.map((item, i) => `
+        <div class="q-card" data-idx="${i}">
+          <div class="q-num">Задание ${i + 1} из ${currentQuestions.length}</div>
+          <div class="q-text">${item.q}</div>
+          <div class="q-row">
+            <input class="q-input" type="text" placeholder="Твой ответ..." onkeydown="if(event.key==='Enter')checkAnswer(${i})">
+            <button class="q-btn" onclick="checkAnswer(${i})">Проверить</button>
+            <button class="q-btn secondary" onclick="showHint(${i})">Подсказка</button>
+          </div>
+          <div class="q-feedback" id="fb-${i}"></div>
+          <div class="q-hint" id="hint-${i}">💡 ${item.hint}</div>
+        </div>
+      `).join('')}
+      <div class="trainer-summary" id="trainer-summary"></div>
+    </div>
+  `;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function norm(s) {
+  return s.trim().toLowerCase().replace(/\s+/g, ' ').replace(',', '.');
+}
+
+function checkAnswer(i) {
+  const card = document.querySelector(`.q-card[data-idx="${i}"]`);
+  const input = card.querySelector('.q-input');
+  const fb = document.getElementById('fb-' + i);
+  const correct = currentQuestions[i].a;
+  const user = norm(input.value);
+
+  if (!user) {
+    fb.textContent = '⚠️ Введи ответ.';
+    fb.className = 'q-feedback show err';
+    return;
+  }
+
+  if (user === norm(correct)) {
+    input.classList.remove('err');
+    input.classList.add('ok');
+    fb.textContent = '✅ Верно!';
+    fb.className = 'q-feedback show ok';
+  } else {
+    input.classList.remove('ok');
+    input.classList.add('err');
+    fb.textContent = `❌ Неверно. Правильный ответ: ${correct}`;
+    fb.className = 'q-feedback show err';
+  }
+  updateSummary();
+}
+
+function showHint(i) {
+  const hint = document.getElementById('hint-' + i);
+  hint.classList.toggle('show');
+}
+
+function updateSummary() {
+  const cards = document.querySelectorAll('.q-card');
+  let answered = 0, correct = 0;
+  cards.forEach(card => {
+    const idx = +card.dataset.idx;
+    const fb = document.getElementById('fb-' + idx);
+    if (fb.classList.contains('show')) {
+      answered++;
+      if (fb.classList.contains('ok')) correct++;
+    }
+  });
+  const summary = document.getElementById('trainer-summary');
+  if (!summary) return;
+  if (answered === 0) { summary.classList.remove('show'); return; }
+  summary.textContent = `📊 Проверено: ${answered} из ${currentQuestions.length} · Правильно: ${correct} · Ошибок: ${answered - correct}`;
+  summary.classList.add('show');
+}
+
+/* Поиск */
+searchEl.addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) {
+    if (currentView === 'home') showHome();
+    else if (currentView === 'trainers') showTrainersList();
+    else if (DATA[currentView]) showSubject(currentView);
+    else if (TRAINER_CONFIG[currentView]) showTrainer(currentView);
+    return;
+  }
+  let results = [];
+  Object.keys(DATA).forEach(key => {
+    const s = DATA[key];
+    s.topics.forEach(t => {
+      const inTitle = t.title.toLowerCase().includes(q);
+      const inContent = t.content.toLowerCase().includes(q);
+      const inSubject = s.name.toLowerCase().includes(q);
+      if (inTitle || inContent || inSubject) results.push({ key, subject: s, topic: t });
+    });
+  });
+
+  if (results.length === 0) {
+    mainEl.innerHTML = `<div class="hero"><h1>🔍 Ничего не найдено</h1><p>Попробуй другой запрос.</p></div>`;
+    return;
+  }
+
+  mainEl.innerHTML = `
+    <button class="back-btn" onclick="showHome()">← Назад на главную</button>
+    <h2 style="margin-bottom:16px">Результаты поиска: «${e.target.value}»</h2>
+    ${results.map(r => `
+      <div class="topic">
+        <h3 style="cursor:pointer" onclick="showSubject('${r.key}')">${r.subject.emoji} ${r.subject.name} — ${r.topic.title}</h3>
+        ${r.topic.content}
+      </div>
+    `).join('')}
+  `;
+});
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  const btn = document.querySelectorAll('.icon-btn')[1];
+  btn.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+}
+
+showHome();
+</script>
+</body>
+</html>
